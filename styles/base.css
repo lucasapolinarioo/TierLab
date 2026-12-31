@@ -179,3 +179,40 @@ header > div {
 .end {
   margin-left: auto;
 }
+.kofi,
+.language {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #dedeea;
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: none;
+  border-radius: 9px;
+  height: 38px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.kofi:hover,
+.language:hover {
+  background: #282832;
+  color: white;
+}
+.language {
+  position: relative;
+  color: #b8b8c8;
+  font-size: 12px;
+  font-weight: 650;
+}
+.language:focus-within {
+  outline: 2px solid var(--accent);
+}
+#language {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
