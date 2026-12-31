@@ -101,7 +101,7 @@ function render() {
   const head = portrait ? 104 : 108,
     margin = portrait ? 14 : 18,
     n = state.rows.length,
-    gap = Math.min(9, 100 / n),
+    gap = Math.min(portrait ? 5 : 6, 100 / n),
     space = H - head - (portrait ? 18 : 26) - (n - 1) * gap;
   const lw = portrait ? 164 : 228,
     tx = margin + lw,
