@@ -1,11 +1,13 @@
+import { template, t, defaultTitle, tierName, detailText } from "../i18n.js";
 import { $, all, dialog, body, icon } from "../dom.js";
 import { state, change } from "../state.js";
 import { palette } from "../data/defaults.js";
 import { paintItem } from "../services/images.js";
 
 function modal(title, html, wide = false) {
-  $("#dialogTitle").textContent = title;
+  $("#dialogTitle").textContent = t(title);
   body.innerHTML = html;
+  template(body)();
   dialog.classList.toggle("large", wide);
   if (!dialog.open) dialog.showModal();
 }
@@ -29,7 +31,7 @@ function form(title, content, submit, button = "Salvar", extra = "") {
 }
 function confirmAction(title, message, action) {
   form(title, "<p></p>", () => change(action), "Confirmar");
-  $("#body p").textContent = message;
+  $("#body p").textContent = t(message);
 }
 function settings() {
   form(
@@ -42,14 +44,18 @@ function settings() {
       if (!$("#title").value.trim()) return $("#title").focus();
       change(() =>
         Object.assign(state, {
-          title: $("#title").value.trim(),
+          customTitle: state.customTitle || $("#title").value.trim() !== defaultTitle(state),
+          title:
+            $("#title").value.trim() === defaultTitle(state)
+              ? state.title
+              : $("#title").value.trim(),
           year: $("#year").value.trim(),
           hero: $("#hero").value === "true",
         }),
       );
     },
   );
-  $("#title").value = state.title;
+  $("#title").value = defaultTitle(state);
   $("#year").value = state.year;
   $("#hero").value = state.hero;
 }
@@ -74,7 +80,9 @@ function editTier(i) {
           (state.rows[i] = {
             ...row,
             score: $("#score").value.trim(),
-            name: $("#rowName").value.trim(),
+            customName: row.customName || $("#rowName").value.trim() !== tierName(row),
+            name:
+              $("#rowName").value.trim() === tierName(row) ? row.name : $("#rowName").value.trim(),
             color: $("#color").value,
           }),
       );
@@ -85,7 +93,7 @@ function editTier(i) {
       : `<button class="danger" type="button" id="delete">Excluir</button>`,
   );
   $("#score").value = row.score === "NaN" ? "" : row.score;
-  $("#rowName").value = row.name;
+  $("#rowName").value = tierName(row);
   $("#color").value = row.color;
   const pick = () =>
     all(".swatch").forEach((b, j) =>
@@ -139,7 +147,10 @@ function editItem(i, j) {
       if (!$("#name").value.trim()) return $("#name").focus();
       change(() => {
         item.name = $("#name").value.trim();
-        item.detail = $("#detail").value.trim();
+        if ($("#detail").value !== (detailText(item) || "")) {
+          item.customDetail = true;
+          item.detail = $("#detail").value.trim();
+        }
         state.rows[i].items.splice(j, 1);
         state.rows[dest].items.splice(+$("#pos").value - 1, 0, item);
       });
@@ -148,9 +159,11 @@ function editItem(i, j) {
     '<button class="danger" type="button" id="remove">Remover</button>',
   );
   $("#name").value = item.name;
-  $("#detail").value = item.detail || "";
+  $("#detail").value = detailText(item) || "";
   state.rows.forEach((r, k) =>
-    $("#dest").add(new Option([r.score, r.name].filter(Boolean).join(" · "), k, false, k === i)),
+    $("#dest").add(
+      new Option([r.score, tierName(r)].filter(Boolean).join(" · "), k, false, k === i),
+    ),
   );
   $("#dest").onchange = () => {
     const d = +$("#dest").value;

@@ -1,3 +1,4 @@
+import { t, language } from "../i18n.js";
 import { $, all, query, dialog, notice } from "../dom.js";
 import { state } from "../state.js";
 import { results, enebaURL } from "../services/providers.js";
@@ -21,7 +22,7 @@ function card(item, rank = -100) {
   btn.className = "card";
   btn.title = item.name + (item.source ? " · " + item.source : "");
   if (item.source) btn.dataset.source = item.source;
-  btn.setAttribute("aria-label", "Adicionar " + item.name);
+  btn.setAttribute("aria-label", t("Adicionar") + " " + item.name);
   const im = getSource(item, false)[0];
   const draw = () => btn.replaceChildren(tile(item));
   if (im.naturalWidth) draw();
@@ -45,7 +46,7 @@ async function importImage(file) {
   try {
     const item = await prepareImage(
       file,
-      query.value.trim() || file.name?.replace(/\.[^.]+$/, "") || "Imagem",
+      query.value.trim() || file.name?.replace(/\.[^.]+$/, "") || t("Imagem"),
     );
     await getSource(item, false)[0].decode();
     selectItem(item);
@@ -71,7 +72,9 @@ async function search(q) {
   request = controller;
   const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
   const sources =
-    category === "Todos" ? ["Jogos", "Filmes", "pt", "en", "Outros"] : [category, "pt", "en"];
+    category === "Todos"
+      ? ["Jogos", "Filmes", language, language === "en" ? "pt" : "en", "Outros"]
+      : [category, language, language === "en" ? "pt" : "en"];
   if ((category === "Todos" || category === "Jogos") && q.length >= 2)
     sources.splice(1, 0, "Eneba");
   const seen = new Set(),
@@ -93,18 +96,15 @@ async function search(q) {
         return;
       }
       if (controller.signal.aborted) return;
-      const relevant =
-        type === "pt" || type === "en"
-          ? arr.filter(([name]) => {
-              const title = clean(name);
-              if (!title.includes(key)) return false;
-              if (category === "Jogos")
-                return !title.includes(" filme") && !title.includes(" serie");
-              if (category === "Filmes")
-                return !title.includes(" jogo") && !title.includes(" game");
-              return true;
-            })
-          : arr;
+      const relevant = ["pt", "en", "es"].includes(type)
+        ? arr.filter(([name]) => {
+            const title = clean(name);
+            if (!title.includes(key)) return false;
+            if (category === "Jogos") return !title.includes(" filme") && !title.includes(" serie");
+            if (category === "Filmes") return !title.includes(" jogo") && !title.includes(" game");
+            return true;
+          })
+        : arr;
       const list = relevant
         .slice(0, category === "Todos" ? 5 : 9)
         .map(([name, url], k) => {
@@ -144,8 +144,10 @@ async function search(q) {
   if (controller.signal.aborted) return;
   statusEl.textContent = grid.children.length
     ? ""
-    : (errors ? "Não foi possível carregar sugestões. " : "Nenhuma imagem encontrada. ") +
-      "Abra o Google Imagens e cole o resultado aqui.";
+    : (errors
+        ? t("Não foi possível carregar sugestões.") + " "
+        : t("Nenhuma imagem encontrada.") + " ") +
+      t("Abra o Google Imagens e cole o resultado aqui.");
 }
 function lookup() {
   clearTimeout(debounce);
@@ -159,7 +161,12 @@ function lookup() {
   $("#google").href =
     "https://www.google.com/search?tbm=isch&q=" +
     encodeURIComponent(
-      q + (category === "Jogos" ? " game cover" : category === "Filmes" ? " pôster filme" : ""),
+      q +
+        (category === "Jogos"
+          ? " game cover"
+          : category === "Filmes"
+            ? " " + t("pôster filme")
+            : ""),
     );
   clearGrid();
   $("#results").hidden = !q;
@@ -167,7 +174,7 @@ function lookup() {
     statusEl.textContent = "";
     return;
   }
-  statusEl.textContent = "Buscando imagens…";
+  statusEl.textContent = t("Buscando imagens…");
   debounce = setTimeout(() => search(q), 420);
 }
 query.oninput = lookup;
@@ -180,7 +187,7 @@ $("#cancelSearch").onclick = () => {
 all(".tabs button").forEach(
   (btn) =>
     (btn.onclick = () => {
-      category = btn.textContent;
+      category = btn.dataset.category || btn.textContent;
       all(".tabs button").forEach((b) => b.setAttribute("aria-pressed", b === btn));
       lookup();
     }),

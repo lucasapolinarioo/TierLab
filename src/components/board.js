@@ -1,4 +1,5 @@
-import { $, all, board, canvas, ctx, layer, icon } from "../dom.js";
+import { t, defaultTitle, tierName, detailText } from "../i18n.js";
+import { $, all, canvas, ctx, layer, icon } from "../dom.js";
 import { state, undo, redo } from "../state.js";
 import { formats, palette } from "../data/defaults.js";
 import { atlas, paintItem } from "../services/images.js";
@@ -56,11 +57,6 @@ function render() {
   canvas.height = H;
   layer.replaceChildren();
   zones.length = 0;
-  board.style.maxWidth = portrait
-    ? "min(100%, max(480px, 45vh))"
-    : state.format === 1
-      ? "max(620px, 78vh)"
-      : "none";
   $("#dimensions").textContent = W + " × " + H + " px";
   all("#formats button").forEach((b, i) => b.setAttribute("aria-pressed", i === state.format));
   $("#undo").disabled = !undo.length;
@@ -82,7 +78,7 @@ function render() {
   ctx.transform(1, 0, -0.28, 1, 0, 0);
   palette.forEach((color, i) => box(i * 28, -26, 20, 52, 0, color));
   ctx.restore();
-  const prefix = "TIER LIST   /   " + count + (count === 1 ? " TÍTULO" : " TÍTULOS");
+  const prefix = "TIER LIST   /   " + count + " " + t(count === 1 ? "TÍTULO" : "TÍTULOS");
   const counter = text(
     prefix,
     W - margin - 8,
@@ -101,13 +97,23 @@ function render() {
     : 0;
   const font = portrait ? 53 : 71;
   let end =
-    start + text(state.title, start, head / 2 + 4, font, "#fff", available - yearSpace, true, 700);
+    start +
+    text(
+      defaultTitle(state),
+      start,
+      head / 2 + 4,
+      font,
+      "#fff",
+      available - yearSpace,
+      true,
+      700,
+    );
   if (state.year) {
     end += portrait ? 18 : 32;
     end += text(state.year, end, head / 2 + 4, font, palette[0], yearSpace);
   }
-  overlay(margin, 10, end - margin, head - 20, "Editar título", settings);
-  overlay(end + 16, head / 2 - 26, 52, 52, "Personalizar lista", settings, "edit", "pencil");
+  overlay(margin, 10, end - margin, head - 20, t("Editar título"), settings);
+  overlay(end + 16, head / 2 - 26, 52, 52, t("Personalizar lista"), settings, "edit", "pencil");
   state.rows.forEach((row, i) => {
     const y = head + i * (rh + gap),
       cy = y + rh / 2,
@@ -168,7 +174,7 @@ function render() {
     text(
       row.score,
       cx,
-      cy - (row.name ? size * 0.22 : 0),
+      cy - (tierName(row) ? size * 0.22 : 0),
       size,
       ink,
       lw * 0.87,
@@ -177,9 +183,9 @@ function render() {
       "center",
       0.98,
     );
-    if (row.name)
+    if (tierName(row))
       text(
-        row.name,
+        tierName(row),
         cx,
         cy + size * 0.48,
         Math.min(size * 0.29, lw * 0.15),
@@ -189,7 +195,14 @@ function render() {
         700,
         "center",
       );
-    overlay(margin, y, lw, rh, "Editar nível " + row.score + " · " + row.name, () => editTier(i));
+    overlay(
+      margin,
+      y,
+      lw,
+      rh,
+      t("Editar nível") + " " + row.score + " · " + tierName(row),
+      () => editTier(i),
+    );
     const zone = overlay(tx, y, tw, rh, null, null, "drop" + (target === i ? " active" : ""));
     zones.push({ zone, y, rh });
     const pad = Math.min(16, rh * 0.08),
@@ -233,8 +246,9 @@ function render() {
         sz = Math.min(h * 0.4, portrait ? 50 : 76);
       const max = tw * (portrait ? 0.57 : 0.615) - w - 52;
       text(item.name, sx, cy - (item.detail ? sz * 0.4 : 0), sz, "#fff", max);
-      if (item.detail) text(item.detail, sx + 2, cy + sz * 0.59, sz * 0.43, row.color, max);
-      overlay(sx, top, max, h, "Editar destaque", () => editItem(i, 0));
+      if (item.detail)
+        text(detailText(item), sx + 2, cy + sz * 0.59, sz * 0.43, row.color, max);
+      overlay(sx, top, max, h, t("Editar destaque"), () => editItem(i, 0));
       plusX = W - margin - pad - w;
     }
     if (plusX + w <= W - margin - pad + 1)
@@ -243,7 +257,7 @@ function render() {
         plusY,
         w,
         h,
-        "Adicionar ao nível " + row.score,
+        t("Adicionar ao nível") + " " + row.score,
         () => chooseTarget(i),
         hero && total === 1 ? "add heroAdd" : "add",
         "plus",

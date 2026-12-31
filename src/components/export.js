@@ -1,3 +1,4 @@
+import { t, defaultTitle } from "../i18n.js";
 import { $, canvas, notice, icon } from "../dom.js";
 import { state } from "../state.js";
 import { modal } from "./dialogs.js";
@@ -16,7 +17,7 @@ async function exportPNG() {
     const a = document.createElement("a");
     a.href = await finalImage();
     a.download =
-      (state.title.replace(/[^\p{L}\d]+/gu, "-") || "TierList") +
+      (defaultTitle(state).replace(/[^\p{L}\d]+/gu, "-") || "TierList") +
       "-" +
       canvas.width +
       "x" +
@@ -32,7 +33,7 @@ $("#preview").onclick = async () => {
   try {
     const src = await finalImage();
     modal(
-      "Prévia · " + $("#dimensions").textContent,
+      t("Prévia") + " · " + $("#dimensions").textContent,
       `<img alt="Prévia da tier list"><button class="primary">${icon("download")}Exportar PNG</button>`,
       true,
     );

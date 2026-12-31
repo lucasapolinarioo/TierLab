@@ -1,3 +1,4 @@
+import { t, tierName } from "../i18n.js";
 import { $, board, query, notice, body, icon } from "../dom.js";
 import { state, change } from "../state.js";
 import { tile } from "../services/images.js";
@@ -17,7 +18,7 @@ function setTarget(i) {
   $("#target").hidden = i === null;
   if (i !== null)
     $("#target span").textContent =
-      "Adicionar em " + state.rows[i].score + " · " + state.rows[i].name;
+      t("Adicionar em") + " " + state.rows[i].score + " · " + tierName(state.rows[i]);
   zones.forEach(({ zone }, k) => zone.classList.toggle("active", i === k));
 }
 function chooseTarget(i) {
@@ -29,7 +30,7 @@ function chooseTarget(i) {
 $("#target button").onclick = () => setTarget(null);
 function insert(item, i, at) {
   change(() => state.rows[i].items.splice(at ?? state.rows[i].items.length, 0, item));
-  notice("Item adicionado ao nível " + state.rows[i].score);
+  notice(t("Item adicionado ao nível") + " " + state.rows[i].score);
 }
 function selectItem(item) {
   if (target !== null) return insert(item, target);
@@ -45,7 +46,7 @@ function selectItem(item) {
     btn.firstChild.textContent = r.score;
     btn.firstChild.style.background = r.color;
     btn.firstChild.style.color = contrast(r.color);
-    btn.children[1].textContent = r.name;
+    btn.children[1].textContent = tierName(r);
     btn.onclick = () => insert(item, i);
     body.append(btn);
   });
