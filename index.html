@@ -36,6 +36,38 @@
           ><i data-icon="cloud-check"></i><span>Salvo</span></span
         >
         <div class="end actions">
+          <a
+            class="kofi"
+            href="https://ko-fi.com/apolinario"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Apoiar no Ko-fi"
+            title="Apoiar no Ko-fi"
+          >
+            <svg viewBox="0 0 28 24" aria-hidden="true" width="23" height="20">
+              <path d="M4 5h18a5 5 0 0 1 0 10h-2q-1 5-6 5H9q-6 0-6-6V6q0-1 1-1Z" fill="#f7f6fc" />
+              <path d="M20 8h2a2 2 0 0 1 0 4h-2Z" fill="#191923" />
+              <path d="M11.5 17 6.7 12C4 8.6 9 6 11.5 9.3 14 6 19 8.6 16.3 12Z" fill="#ff5868" />
+            </svg>
+            <span>Apoiar no Ko-fi</span></a
+          >
+          <label class="language">
+            <svg width="16" height="16" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <ellipse cx="12" cy="12" rx="4" ry="10" />
+              <path d="M2 12h20" />
+            </svg>
+            <span id="languageCode" aria-hidden="true">PT</span
+            ><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" />
+            </svg>
+            <select id="language" aria-label="Idioma">
+              <option value="auto">Automático</option>
+              <option lang="pt" value="pt">Português</option>
+              <option lang="en" value="en">English</option>
+              <option lang="es" value="es">Español</option>
+            </select> </label
+          ><span class="sep"></span>
           <button class="icon" id="undo" aria-label="Desfazer" title="Desfazer (Ctrl + Z)">
             <i data-icon="undo-2"></i></button
           ><button class="icon" id="redo" aria-label="Refazer" title="Refazer (Ctrl + Shift + Z)">
@@ -100,8 +132,10 @@
             </button>
           </div>
           <div class="tabs" role="group" aria-label="Categoria da busca">
-            <button aria-pressed="true">Todos</button><button>Jogos</button><button>Filmes</button
-            ><button>Outros</button>
+            <button aria-pressed="true" data-category="Todos">Todos</button
+            ><button data-category="Jogos">Jogos</button
+            ><button data-category="Filmes">Filmes</button
+            ><button data-category="Outros">Outros</button>
           </div>
           <div class="imports">
             <button id="upload"><i data-icon="upload"></i>Enviar imagem</button
