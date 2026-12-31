@@ -139,6 +139,13 @@ input[type=range]{padding:0;height:21px;accent-color:#9773fc}
 .section{margin-top:14px;padding-top:12px}
 .card{aspect-ratio:1/1.475}
 #thumb{max-height:145px}
+#clear{height:35px;padding:0 11px;gap:7px;background:#281e26;color:#ffabb4;border-color:#573441}
+#clear:hover{background:#442331;color:#ffd3d9}
+#clear svg{width:16px}
+@media(max-width:1210px){#clear span span{display:none}}
+@media(max-width:960px){#preview span{display:none}}
+@media(max-width:480px){#clear{padding:0 8px;font-size:12px;gap:4px}#formats button{padding:0 5px}.toolbar{gap:2px}}
+@media(max-width:379px){#clear>span{display:none}#formats button{padding:0 4px}}
 </style>
 </head>
 <body>
@@ -256,9 +263,9 @@ input[type=range]{padding:0;height:21px;accent-color:#9773fc}
 <div class="toolbar"><div id="formats" role="group" aria-label="Formato da imagem"><button data-format="0"><i data-icon="rectangle-horizontal"></i>Original</button><button data-format="1"><i data-icon="square"></i>1:1</button><button data-format="2"><i data-icon="rectangle-vertical"></i>9:16</button></div>
 <span id="dimensions"></span>
 <button class="icon end" aria-label="Prévia" id="preview"><i data-icon="eye"></i><span>Prévia</span></button>
+<button id="clear" aria-label="Limpar tier list" title="Limpar tier list"><i data-icon="eraser"></i><span>Limpar<span> tier list</span></span></button>
 <div class="more"><button class="icon" id="more" aria-label="Mais opções" aria-expanded="false"><i data-icon="ellipsis"></i></button>
 <div id="menu" hidden>
-<button id="clear"><i data-icon="eraser"></i>Limpar itens</button>
 <button id="new"><i data-icon="list-restart"></i>Nova tier list</button>
 <button id="reset"><i data-icon="rotate-ccw"></i>Restaurar exemplo</button>
 </div></div></div>
@@ -305,21 +312,29 @@ const titles=[
 function initial(example=true){
  return {title:example?'Jogos zerados':'Minha tier list',year:example?'2026':'',format:0,hero:true,rows:labels.map((name,i)=>({name,score:String(11-i),color:palette[i],items:example?titles[i].map((name,j)=>({name,slot:[i,j],detail:i?'':'24 DE DEZEMBRO    /    PS5'})):[]}))};
 }
-let state=initial(),db,target=null,undo=[],redo=[],timer,redraw=false;
+let state=initial(false),db,listKey,target=null,undo=[],redo=[],timer,redraw=false;
 const photos=new Map();
 function notice(text){
  clearTimeout(timer);$('#toast').textContent=text;$('#toast').hidden=false;
  timer=setTimeout(()=>$('#toast').hidden=true,2700);
 }
 function saved(text){$('#saved span').textContent=text;if(text==='Falha ao salvar')notice('Não foi possível salvar a lista. Exporte o PNG antes de sair.')}
+function rememberList(){
+ if(location.protocol==='file:')return;
+ try{
+  document.cookie='tierlab_list='+listKey+'; Path='+location.pathname.replace(/[^/]*$/,'')+'; Max-Age=31536000; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'');
+ }catch{} // IndexedDB remains available when cookies are blocked.
+}
 function save(){
  if(!db){saved('Somente nesta sessão');return}
  try{
   saved('Salvando…');
   const tx=db.transaction('lists','readwrite');
-  tx.objectStore('lists').put(state,'current');
+  const store=tx.objectStore('lists');
+  store.put(state,listKey);
+  store.delete('current');
   tx.commit?.();
-  tx.oncomplete=()=>saved('Salvo');
+  tx.oncomplete=()=>{rememberList();saved('Salvo')};
   tx.onabort=()=>saved('Falha ao salvar');
  }catch{saved('Falha ao salvar')}
 }
@@ -565,7 +580,7 @@ function toggleMenu(open){
 }
 $('#more').onclick=()=>toggleMenu($('#menu').hidden);
 document.addEventListener('click',e=>{if(!e.target.closest('#more'))toggleMenu(false)});
-$('#clear').onclick=()=>confirmAction('Limpar itens?','O título e os níveis serão mantidos.',()=>state.rows.forEach(r=>r.items=[]));
+$('#clear').onclick=()=>confirmAction('Limpar tier list?','O título e os níveis serão mantidos.',()=>state.rows.forEach(r=>r.items=[]));
 $('#new').onclick=()=>confirmAction('Nova tier list?','A lista atual será substituída por uma lista vazia.',()=>state=initial(false));
 $('#reset').onclick=()=>confirmAction('Restaurar exemplo?','A lista atual será substituída pelo exemplo de jogos.',()=>state=initial());
 all('#formats button').forEach((b,i)=>b.onclick=()=>{if(i!==state.format)change(()=>state.format=i)});
@@ -807,8 +822,27 @@ async function init(){
    req.onerror=reject;req.onblocked=reject;
    req.onsuccess=()=>{
     db=req.result;
-    const read=db.transaction('lists').objectStore('lists').get('current');
-    read.onsuccess=()=>{if(read.result)state=read.result;resolve()};read.onerror=reject;
+    let cookie;
+    try{cookie=document.cookie.match(/(?:^|; )tierlab_list=([a-f0-9-]{36})(?:;|$)/)?.[1]}catch{}
+    const store=db.transaction('lists').objectStore('lists');
+    function restore(key,data){
+     listKey=key&&key!=='current'?key:crypto.randomUUID();
+     if(data){
+      const untouched=key==='current'&&JSON.stringify(data)===JSON.stringify(initial());
+      if(!untouched)state=data;
+      if(key==='current')save();else rememberList();
+     }
+     resolve();
+    }
+    function fallback(){
+     const cursor=store.openCursor();
+     cursor.onsuccess=()=>restore(cursor.result?.key,cursor.result?.value);
+     cursor.onerror=reject;
+    }
+    if(!cookie)return fallback();
+    const read=store.get(cookie);
+    read.onsuccess=()=>read.result?restore(cookie,read.result):fallback();
+    read.onerror=reject;
    };
   });
  }catch{saved('Somente nesta sessão')}
