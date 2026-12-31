@@ -143,6 +143,9 @@ input[type=range]{padding:0;height:21px;accent-color:#9773fc}
 @media(max-width:960px){#preview span{display:none}}
 @media(max-width:480px){#clear{padding:0 8px;font-size:12px;gap:4px}#formats button{padding:0 5px}.toolbar{gap:2px}}
 @media(max-width:379px){#clear>span{display:none}#formats button{padding:0 4px}}
+.card[data-source]::before{content:attr(data-source);position:absolute;bottom:4px;right:4px;font:600 10px Inter;color:#fff;padding:3px 5px;border-radius:4px;background:#171123db}
+.imports:has(#eneba:not([hidden])) button{flex-basis:100%}
+.imports:has(#eneba:not([hidden])){justify-content:space-evenly}
 </style>
 </head>
 <body>
@@ -274,7 +277,7 @@ input[type=range]{padding:0;height:21px;accent-color:#9773fc}
 <h2><i data-icon="image-plus"></i>Adicionar itens</h2>
 <div class="field"><i data-icon="search"></i><input type="text" id="query" placeholder="Buscar jogos, filmes, frutas..." aria-label="Buscar imagens" autocomplete="off" maxlength="100"><kbd>/</kbd><button id="cancelSearch" aria-label="Limpar busca" class="icon" hidden><i data-icon="x"></i></button></div>
 <div class="tabs" role="group" aria-label="Categoria da busca"><button aria-pressed="true">Todos</button><button>Jogos</button><button>Filmes</button><button>Outros</button></div>
-<div class="imports"><button id="upload"><i data-icon="upload"></i>Enviar imagem</button><a hidden id="google" target="_blank" rel="noopener noreferrer">Google Imagens ↗</a></div>
+<div class="imports"><button id="upload"><i data-icon="upload"></i>Enviar imagem</button><a hidden id="eneba" target="_blank" rel="noopener noreferrer">Eneba ↗</a><a hidden id="google" target="_blank" rel="noopener noreferrer">Google Imagens ↗</a></div>
 <input hidden type="file" id="file" accept="image/jpeg,image/png,image/gif,image/webp,image/avif">
 <p class="pasteTip">Ou cole uma imagem com Ctrl + V.</p>
 <div id="target" hidden><span></span><button class="icon" aria-label="Cancelar seleção de nível"><i data-icon="x"></i></button></div>
@@ -366,7 +369,7 @@ function paintItem(c,item,x,y,w,h){
  const [im,sx,sy,sw,sh]=getSource(item);
  if(!sw||!sh)return;
  const fit=Math.min(w/sw,h/sh),cover=Math.max(w/sw,h/sh);
- const scale=((item.fill??(item.zoom>1))?cover:fit)*(item.zoom||1);
+ const scale=(item.fill===false?fit:cover)*(item.zoom||1);
  const dw=Math.min(w,sw*scale),dh=Math.min(h,sh*scale);
  const cw=dw/scale,ch=dh/scale;
  if(dw<w-.01||dh<h-.01){
@@ -540,7 +543,7 @@ function editItem(i,j){
  const item={...state.rows[i].items[j]};
  form('Editar item',`<label>Nome<input id="name" required maxlength="140"></label>
  <label>Detalhes do destaque<input id="detail" placeholder="Opcional, exibido quando estiver sozinho no topo" maxlength="80"></label>
- <label>Enquadramento<select id="fit"><option value="fit">Imagem inteira</option><option value="fill">Preencher com recorte</option></select></label>
+ <label>Enquadramento<select id="fit"><option value="fit">Imagem inteira</option><option value="fill">Preencher automaticamente</option></select></label>
  <div class="row"><canvas id="thumb" width="196" height="289"></canvas>
  <div class="form" style="flex:auto;gap:6px">${[['zoom','Zoom'],['x','Horizontal'],['y','Vertical']].map(([id,label])=>`<label>${label}<input type="range" min="${id==='zoom'?1:0}" max="${id==='zoom'?3:1}" step="0.01" id="${id}"></label>`).join('')}</div></div>
  <div class="row"><label>Nível<select id="dest"></select></label><label style="max-width:105px">Posição<input id="pos" type="number" required min="1"></label></div>`,()=>{
@@ -564,7 +567,7 @@ function editItem(i,j){
   const el=$('#'+key);el.value=item[key]??(key==='zoom'?1:.5);
   el.oninput=()=>{item[key]=+el.value;update()};
  }
- $('#fit').value=(item.fill??(item.zoom>1))?'fill':'fit';
+ $('#fit').value=item.fill===false?'fit':'fill';
  $('#fit').onchange=()=>{
   item.fill=$('#fit').value==='fill';
   for(const k of ['zoom','x','y'])$('#'+k).value=item[k]=k==='zoom'?1:.5;
@@ -666,7 +669,7 @@ const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').r
 const catalog=library.map(([name,cat],id)=>({name,cat,id})).concat(initial().rows.flatMap(r=>r.items.map(it=>({...it,cat:'Jogos'}))));
 function card(item,rank=-100){
  const btn=document.createElement('button');
- btn.className='card';btn.title=item.name;btn.setAttribute('aria-label','Adicionar '+item.name);
+ btn.className='card';btn.title=item.name+(item.source?' · '+item.source:'');if(item.source)btn.dataset.source=item.source;btn.setAttribute('aria-label','Adicionar '+item.name);
  const im=getSource(item,false)[0];
  const draw=()=>btn.replaceChildren(tile(item));
  if(im.naturalWidth)draw();else im.addEventListener('load',draw,{once:true});
@@ -687,7 +690,20 @@ function suggestions(mix=false){
  }
  candidates.slice(0,9).forEach(card);
 }
+const enebaURL=q=>'https://www.eneba.com/store/all?text='+encodeURIComponent(q);
+async function eneba(q,signal){
+ const response=await fetch('https://r.jina.ai/'+enebaURL(q),{signal,credentials:'omit',referrerPolicy:'no-referrer'});
+ if(!response.ok)throw Error(response.status);
+ const page=await response.text(),covers=new Map();
+ for(const [,title,path] of page.matchAll(/!\[(?:Image \d+: )?([^\]\n]+)\]\(https:\/\/(imgproxy\.eneba\.games\/[\w/:.-]+)\)/g)){
+  if(!path.includes('rs:fit:300/')||covers.has(path))continue;
+  const name=title.split(/\s+(?:\(PC\)|Steam Key|XBOX LIVE|PlayStation Network|Epic Games Key|GOG Key|Nintendo Switch Key)/i)[0];
+  covers.set(path,[name,'https://i0.wp.com/'+path]);
+ }
+ return [...covers.values()];
+}
 async function results(q,type,signal){
+ if(type==='Eneba')return eneba(q,signal);
  const term=encodeURIComponent(q);
  async function json(url){
   const r=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
@@ -748,12 +764,13 @@ async function search(q){
  const controller=new AbortController();request=controller;
  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]);
  const sources=category==='Todos'?['Jogos','Filmes','pt','en','Outros']:[category,'pt','en'];
+ if((category==='Todos'||category==='Jogos')&&q.length>=2)sources.splice(1,0,'Eneba');
  const seen=new Set(),key=clean(q);let errors=0;
  const got=new Set();
  if(category==='Outros'||category==='Todos')sources.push('commons');
  await Promise.all(sources.map(async (type,i)=>{
   let arr;
-  try{arr=await results(q,type,AbortSignal.any([signal,AbortSignal.timeout(7000)]))}
+  try{arr=await results(q,type,AbortSignal.any([signal,AbortSignal.timeout(type==='Eneba'?12500:7000)]))}
   catch{errors++;return}
  if(controller.signal.aborted)return;
  const relevant=(type==='pt'||type==='en')?arr.filter(([name])=>{
@@ -765,7 +782,7 @@ async function search(q){
  }):arr;
  const list=relevant.slice(0,category==='Todos'?5:9).map(([name,url],k)=>{
   const title=clean(name);
-  return {name,url,rank:(title===key?-20:title.startsWith(key)?-7:title.includes(key)?-2:0)+k+i*.5+(category!=='Todos'&&i>0?5:0)};
+  return {name,url,rank:(title===key?-20:title.startsWith(key)?-7:title.includes(key)?-2:0)+k+i*.5+(category!=='Todos'&&i>0&&type!=='Eneba'?5:0)};
  }).sort((a,b)=>a.rank-b.rank).filter(({url})=>!seen.has(url)&&seen.add(url));
  async function load(){
   while(list.length&&!signal.aborted){
@@ -775,6 +792,7 @@ async function search(q){
     if(signal.aborted)return;
     const id=item.src.slice(-1600)+item.src.length;
     if(got.has(id))continue;
+    if(type==='Eneba')item.source='Eneba';
     got.add(id);card(item,next.rank);
     statusEl.textContent='';
    }catch{errors++}
@@ -789,6 +807,8 @@ function lookup(){
  clearTimeout(debounce);request?.abort();
  const q=query.value.trim(),key=clean(q);
  $('#cancelSearch').hidden=!q;$('kbd').hidden=!!q;
+ $('#eneba').hidden=!q||!['Todos','Jogos'].includes(category);
+ $('#eneba').href=enebaURL(q);
  $('#google').hidden=!q;
  $('#google').href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q+(category==='Jogos'?' game cover':category==='Filmes'?' pôster filme':''));
  if(!q)return suggestions();
