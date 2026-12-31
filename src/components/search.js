@@ -1,7 +1,5 @@
 import { $, all, query, dialog, notice } from "../dom.js";
 import { state } from "../state.js";
-import { library } from "../data/library.js";
-import { initial } from "../data/defaults.js";
 import { results, enebaURL } from "../services/providers.js";
 import { photos, tile, getSource, prepareImage, remoteImage } from "../services/images.js";
 import { selectItem, draggable } from "./placement.js";
@@ -18,9 +16,6 @@ const clean = (s) =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^\p{L}\d]+/gu, " ")
     .trim();
-const catalog = library
-  .map(({ name, category: cat }, id) => ({ name, cat, id }))
-  .concat(initial().rows.flatMap((r) => r.items.map((it) => ({ ...it, cat: "Jogos" }))));
 function card(item, rank = -100) {
   const btn = document.createElement("button");
   btn.className = "card";
@@ -38,27 +33,9 @@ function card(item, rank = -100) {
 }
 function clearGrid() {
   for (const url of photos.keys())
-    if (
-      !state.rows.some((r) => r.items.some((i) => i.src === url)) &&
-      !library.some((entry) => entry.image === url)
-    )
-      photos.delete(url);
+    if (!state.rows.some((r) => r.items.some((i) => i.src === url))) photos.delete(url);
   grid.replaceChildren();
   grid.scrollTop = 0;
-}
-function suggestions(mix = false) {
-  clearGrid();
-  statusEl.textContent = "";
-  $("#resultTitle").textContent = "Sugestões";
-  $("#shuffle").hidden = false;
-  const candidates = catalog.filter((item) => category === "Todos" || category === item.cat);
-  if (mix) {
-    for (let i = candidates.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
-    }
-  }
-  candidates.slice(0, 9).forEach(card);
 }
 async function importImage(file) {
   if (!file) return;
@@ -173,8 +150,7 @@ async function search(q) {
 function lookup() {
   clearTimeout(debounce);
   request?.abort();
-  const q = query.value.trim(),
-    key = clean(q);
+  const q = query.value.trim();
   $("#cancelSearch").hidden = !q;
   $("kbd").hidden = !!q;
   $("#eneba").hidden = !q || !["Todos", "Jogos"].includes(category);
@@ -185,16 +161,12 @@ function lookup() {
     encodeURIComponent(
       q + (category === "Jogos" ? " game cover" : category === "Filmes" ? " pôster filme" : ""),
     );
-  if (!q) return suggestions();
-  $("#resultTitle").textContent = "Resultados";
-  $("#shuffle").hidden = true;
   clearGrid();
-  catalog
-    .filter(
-      (it) => (category === "Todos" || category === it.cat) && key && clean(it.name).includes(key),
-    )
-    .slice(0, 12)
-    .forEach(card);
+  $("#results").hidden = !q;
+  if (!q) {
+    statusEl.textContent = "";
+    return;
+  }
   statusEl.textContent = "Buscando imagens…";
   debounce = setTimeout(() => search(q), 420);
 }
@@ -204,7 +176,7 @@ $("#cancelSearch").onclick = () => {
   lookup();
   query.focus();
 };
-$("#shuffle").onclick = () => suggestions(true);
+
 all(".tabs button").forEach(
   (btn) =>
     (btn.onclick = () => {
@@ -213,5 +185,3 @@ all(".tabs button").forEach(
       lookup();
     }),
 );
-
-export { suggestions };
