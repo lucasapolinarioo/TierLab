@@ -130,10 +130,22 @@ input[type=range]{padding:0;height:21px;accent-color:#9773fc}
 #overlay .heroAdd{opacity:0}
 #overlay .heroAdd:hover,#overlay .heroAdd:focus-visible{opacity:1}
 @media(hover:none){#overlay .heroAdd{opacity:1}}
+.imports{display:flex;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap}
+.imports button{height:34px;flex:1;padding:0 6px;font-size:12px;gap:6px;white-space:nowrap}
+.imports svg{width:15px}
+.imports a{font-size:12px;color:#c3adff;font-weight:600;text-decoration:none}
+.imports a:hover{text-decoration:underline}
+.pasteTip{font-size:11.5px;color:var(--muted);margin-top:9px;text-align:center}
+.section{margin-top:14px;padding-top:12px}
+.card{aspect-ratio:1/1.475}
+#thumb{max-height:145px}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-undo-2" viewBox="0 0 24 24">  <path d="M9 14 4 9l5-5" />
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-upload" viewBox="0 0 24 24">  <path d="M12 3v12" />
+  <path d="m17 8-5-5-5 5" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+</symbol><symbol id="i-undo-2" viewBox="0 0 24 24">  <path d="M9 14 4 9l5-5" />
   <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" />
 </symbol><symbol id="i-redo-2" viewBox="0 0 24 24">  <path d="m15 14 5-5-5-5" />
   <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13" />
@@ -258,6 +270,9 @@ input[type=range]{padding:0;height:21px;accent-color:#9773fc}
 <h2><i data-icon="image-plus"></i>Adicionar itens</h2>
 <div class="field"><i data-icon="search"></i><input type="text" id="query" placeholder="Buscar jogos, filmes, frutas..." aria-label="Buscar imagens" autocomplete="off" maxlength="100"><kbd>/</kbd><button id="cancelSearch" aria-label="Limpar busca" class="icon" hidden><i data-icon="x"></i></button></div>
 <div class="tabs" role="group" aria-label="Categoria da busca"><button aria-pressed="true">Todos</button><button>Jogos</button><button>Filmes</button><button>Outros</button></div>
+<div class="imports"><button id="upload"><i data-icon="upload"></i>Enviar imagem</button><a hidden id="google" target="_blank" rel="noopener noreferrer">Google Imagens ↗</a></div>
+<input hidden type="file" id="file" accept="image/jpeg,image/png,image/gif,image/webp,image/avif">
+<p class="pasteTip">Ou cole uma imagem com Ctrl + V.</p>
 <div id="target" hidden><span></span><button class="icon" aria-label="Cancelar seleção de nível"><i data-icon="x"></i></button></div>
 <div class="section"><h3 id="resultTitle">Sugestões</h3><button id="shuffle" aria-label="Trocar sugestões" title="Trocar sugestões" class="icon"><i data-icon="shuffle"></i></button></div>
 <div class="grid" id="grid"></div>
@@ -303,6 +318,7 @@ function save(){
   saved('Salvando…');
   const tx=db.transaction('lists','readwrite');
   tx.objectStore('lists').put(state,'current');
+  tx.commit?.();
   tx.oncomplete=()=>saved('Salvo');
   tx.onabort=()=>saved('Falha ao salvar');
  }catch{saved('Falha ao salvar')}
@@ -320,7 +336,7 @@ function refresh(){
 }
 $('#undo').onclick=()=>historyStep(undo,redo);
 $('#redo').onclick=()=>historyStep(redo,undo);
-function getSource(item){
+function getSource(item,refreshBoard=true){
  if(item.slot){
   const [r,j]=item.slot;
   return [atlas,263+135.16*j,125+231*r,128,188];
@@ -328,7 +344,7 @@ function getSource(item){
  const url=item.src||library[item.id][3];
  if(!photos.has(url)){
   const im=new Image();photos.set(url,im);
-  im.onload=()=>{if(!redraw){redraw=true;requestAnimationFrame(()=>{redraw=false;render()})}};
+  im.onload=()=>{if(refreshBoard&&!redraw){redraw=true;requestAnimationFrame(()=>{redraw=false;render()})}};
   im.src=url;
  }
  const im=photos.get(url);
@@ -337,11 +353,22 @@ function getSource(item){
 function paintItem(c,item,x,y,w,h){
  const [im,sx,sy,sw,sh]=getSource(item);
  if(!sw||!sh)return;
- const zoom=Math.max(w/sw,h/sh)*(item.zoom||1),cw=w/zoom,ch=h/zoom;
- c.drawImage(im,sx+(sw-cw)*(item.x??.5),sy+(sh-ch)*(item.y??.5),cw,ch,x,y,w,h);
+ const fit=Math.min(w/sw,h/sh),cover=Math.max(w/sw,h/sh);
+ const scale=((item.fill??(item.zoom>1))?cover:fit)*(item.zoom||1);
+ const dw=Math.min(w,sw*scale),dh=Math.min(h,sh*scale);
+ const cw=dw/scale,ch=dh/scale;
+ if(dw<w-.01||dh<h-.01){
+  c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
+  const blur=Math.min(w,h)*.07;
+  c.filter='blur('+blur+'px) brightness(.68)';
+  const k=cover*1.5;
+  c.drawImage(im,sx,sy,sw,sh,x+(w-sw*k)/2,y+(h-sh*k)/2,sw*k,sh*k);
+  c.restore();
+ }
+ c.drawImage(im,sx+(sw-cw)*(item.x??.5),sy+(sh-ch)*(item.y??.5),cw,ch,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
 }
 function tile(item){
- const el=document.createElement('canvas');el.width=206;el.height=309;paintItem(el.getContext('2d'),item,0,0,206,309);return el;
+ const el=document.createElement('canvas');el.width=206;el.height=304;paintItem(el.getContext('2d'),item,0,0,206,304);return el;
 }
 function box(x,y,w,h,r,color){
  ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
@@ -501,7 +528,8 @@ function editItem(i,j){
  const item={...state.rows[i].items[j]};
  form('Editar item',`<label>Nome<input id="name" required maxlength="140"></label>
  <label>Detalhes do destaque<input id="detail" placeholder="Opcional, exibido quando estiver sozinho no topo" maxlength="80"></label>
- <div class="row"><canvas id="thumb" width="196" height="294"></canvas>
+ <label>Enquadramento<select id="fit"><option value="fit">Imagem inteira</option><option value="fill">Preencher com recorte</option></select></label>
+ <div class="row"><canvas id="thumb" width="196" height="289"></canvas>
  <div class="form" style="flex:auto;gap:6px">${[['zoom','Zoom'],['x','Horizontal'],['y','Vertical']].map(([id,label])=>`<label>${label}<input type="range" min="${id==='zoom'?1:0}" max="${id==='zoom'?3:1}" step="0.01" id="${id}"></label>`).join('')}</div></div>
  <div class="row"><label>Nível<select id="dest"></select></label><label style="max-width:105px">Posição<input id="pos" type="number" required min="1"></label></div>`,()=>{
   const dest=+$('#dest').value;
@@ -519,11 +547,17 @@ function editItem(i,j){
   $('#pos').value=d===i?j+1:$('#pos').max;
  };
  $('#dest').onchange();
- const update=()=>{const c=$('#thumb').getContext('2d');c.clearRect(0,0,196,294);paintItem(c,item,0,0,196,294)};
+ const update=()=>{const c=$('#thumb').getContext('2d');c.clearRect(0,0,196,289);paintItem(c,item,0,0,196,289)};
  for(const key of ['zoom','x','y']){
   const el=$('#'+key);el.value=item[key]??(key==='zoom'?1:.5);
   el.oninput=()=>{item[key]=+el.value;update()};
  }
+ $('#fit').value=(item.fill??(item.zoom>1))?'fill':'fit';
+ $('#fit').onchange=()=>{
+  item.fill=$('#fit').value==='fill';
+  for(const k of ['zoom','x','y'])$('#'+k).value=item[k]=k==='zoom'?1:.5;
+  update();
+ };
  update();$('#remove').onclick=()=>change(()=>state.rows[i].items.splice(j,1));
 }
 function toggleMenu(open){
@@ -591,7 +625,7 @@ function draggable(el,item,source){
   const move=ev=>{
    if(!ghost){
     if(Math.hypot(ev.clientX-x,ev.clientY-y)<6)return;
-    if(item.src&&!source)photos.set(item.src,el.firstChild);
+    
     ghost=tile(item);ghost.className='ghost';document.body.append(ghost);document.body.classList.add('dragging');
    }
    ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px';
@@ -621,17 +655,19 @@ const catalog=library.map(([name,cat],id)=>({name,cat,id})).concat(initial().row
 function card(item,rank=-100){
  const btn=document.createElement('button');
  btn.className='card';btn.title=item.name;btn.setAttribute('aria-label','Adicionar '+item.name);
- if(item.slot)btn.append(tile(item));
- else{
-  const img=new Image();img.alt=item.name;img.draggable=false;img.src=item.src||library[item.id][3];btn.append(img);
-  if(item.id!==undefined&&!photos.has(img.src))photos.set(img.src,img);
- }
- btn.onclick=()=>{if(item.src)photos.set(item.src,btn.firstChild);selectItem(item)};draggable(btn,item);
+ const im=getSource(item,false)[0];
+ const draw=()=>btn.replaceChildren(tile(item));
+ if(im.naturalWidth)draw();else im.addEventListener('load',draw,{once:true});
+ btn.onclick=()=>selectItem(item);draggable(btn,item);
  btn.dataset.rank=rank;
  grid.insertBefore(btn,[...grid.children].find(b=>+b.dataset.rank>rank)||null);
 }
+function clearGrid(){
+ for(const url of photos.keys())if(!state.rows.some(r=>r.items.some(i=>i.src===url))&&!library.some(entry=>entry[3]===url))photos.delete(url);
+ grid.replaceChildren();grid.scrollTop=0;
+}
 function suggestions(mix=false){
- grid.replaceChildren();grid.scrollTop=0;statusEl.textContent='';
+ clearGrid();statusEl.textContent='';
  $('#resultTitle').textContent='Sugestões';$('#shuffle').hidden=false;
  const candidates=catalog.filter(item=>category==='Todos'||category===item.cat);
  if(mix){
@@ -658,6 +694,10 @@ async function results(q,type,signal){
   const list=await json('https://api.openverse.org/v1/images/?q='+term+'&page_size=12&mature=false');
   return list.results.filter(r=>/^[a-f0-9-]+$/.test(r.id)).map(r=>[r.title||q,'https://api.openverse.org/v1/images/'+r.id+'/thumb/']);
  }
+ if(type==='commons'){
+  const data=await json('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+term+'%20filetype%3Abitmap&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url&iiurlwidth=500&format=json&origin=*');
+  return Object.values(data.query?.pages||{}).sort((a,b)=>a.index-b.index).map(p=>[q,p.imageinfo?.[0]?.thumburl]).filter(([,url])=>/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(url));
+ }
  const list=await json('https://'+type+'.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+term+'&gsrlimit=12&prop=pageimages&piprop=thumbnail&pilicense=any&pithumbsize=500&format=json&origin=*');
  return Object.values(list.query?.pages||{}).sort((a,b)=>a.index-b.index).filter(a=>a.thumbnail?.source.startsWith('https://upload.wikimedia.org/')).map(a=>[a.title,a.thumbnail.source]);
 }
@@ -666,18 +706,39 @@ async function remoteImage([name,url],signal){
  if(!r.ok||!/^image\/(jpeg|png|webp|avif|gif)/i.test(r.headers.get('content-type')))throw Error('imagem indisponível');
  const blob=await r.blob();
  if(blob.size>6e6)throw Error('imagem muito grande');
+ return prepareImage(blob,name);
+}
+async function prepareImage(blob,name){
  const im=await createImageBitmap(blob);
  const c=document.createElement('canvas'),s=Math.min(1,720/Math.max(im.width,im.height));
  c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);im.close();
  return {name:name.slice(0,140),src:c.toDataURL('image/jpeg',.93)};
 }
+async function importImage(file){
+ if(!file)return;
+ if(!/^image\/(jpeg|png|webp|avif|gif)$/i.test(file.type))return notice('Use uma imagem PNG, JPG, WebP, GIF ou AVIF.');
+ if(file.size>20*1024*1024)return notice('Escolha uma imagem de até 20 MB.');
+ try{
+  const item=await prepareImage(file,query.value.trim()||file.name?.replace(/\.[^.]+$/,'')||'Imagem');
+  await getSource(item,false)[0].decode();
+  selectItem(item);
+ }catch{notice('Não foi possível abrir a imagem. Tente outro arquivo.')}
+}
+$('#upload').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{importImage(e.target.files[0]);e.target.value=''};
+document.addEventListener('paste',e=>{
+ if(dialog.open)return;
+ const file=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));
+ if(file){e.preventDefault();importImage(file)}
+});
 async function search(q){
  const controller=new AbortController();request=controller;
  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]);
  const sources=category==='Todos'?['Jogos','Filmes','pt','en','Outros']:[category,'pt','en'];
  const seen=new Set(),key=clean(q);let errors=0;
  const got=new Set();
+ if(category==='Outros'||category==='Todos')sources.push('commons');
  await Promise.all(sources.map(async (type,i)=>{
   let arr;
   try{arr=await results(q,type,AbortSignal.any([signal,AbortSignal.timeout(7000)]))}
@@ -709,15 +770,18 @@ async function search(q){
  }
  await Promise.all(Array.from({length:2},load));
  }));
- if(!controller.signal.aborted)statusEl.textContent=grid.children.length?'':errors?'Não foi possível carregar imagens. Verifique a conexão ou tente outro termo.':'Nenhuma imagem encontrada. Tente outro nome.';
+ if(controller.signal.aborted)return;
+ statusEl.textContent=grid.children.length?'':(errors?'Não foi possível carregar sugestões. ':'Nenhuma imagem encontrada. ')+'Abra o Google Imagens e cole o resultado aqui.';
 }
 function lookup(){
  clearTimeout(debounce);request?.abort();
  const q=query.value.trim(),key=clean(q);
  $('#cancelSearch').hidden=!q;$('kbd').hidden=!!q;
+ $('#google').hidden=!q;
+ $('#google').href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q+(category==='Jogos'?' game cover':category==='Filmes'?' pôster filme':''));
  if(!q)return suggestions();
  $('#resultTitle').textContent='Resultados';$('#shuffle').hidden=true;
- grid.replaceChildren();grid.scrollTop=0;
+ clearGrid();
  catalog.filter(it=>(category==='Todos'||category===it.cat)&&key&&clean(it.name).includes(key)).slice(0,12).forEach(card);
  statusEl.textContent='Buscando imagens…';
  debounce=setTimeout(()=>search(q),420);
