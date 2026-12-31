@@ -47,7 +47,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(306px,24.2vw,37
 #formats button:hover,.tabs button:hover{color:white;background:#282831}
 #formats button[aria-pressed=true],.tabs button[aria-pressed=true]{background:#30244e;border-color:#4d3878;color:#c2a8ff;font-weight:600}
 #dimensions{color:#9292a6;font-size:12px;margin-left:8px}
-#preview{width:auto;padding:0 9px;gap:7px}
+#preview,#clear{width:auto;padding:0 9px;gap:7px}
 .more{position:relative}
 #menu{position:absolute;right:0;top:42px;z-index:4;padding:6px;background:#20202b;border:1px solid #383843;border-radius:10px;box-shadow:0 14px 30px #0006}
 #menu button{display:flex;background:transparent;border:none;width:100%;justify-content:start;white-space:nowrap}
@@ -139,9 +139,6 @@ input[type=range]{padding:0;height:21px;accent-color:#9773fc}
 .section{margin-top:14px;padding-top:12px}
 .card{aspect-ratio:1/1.475}
 #thumb{max-height:145px}
-#clear{height:35px;padding:0 11px;gap:7px;background:#281e26;color:#ffabb4;border-color:#573441}
-#clear:hover{background:#442331;color:#ffd3d9}
-#clear svg{width:16px}
 @media(max-width:1210px){#clear span span{display:none}}
 @media(max-width:960px){#preview span{display:none}}
 @media(max-width:480px){#clear{padding:0 8px;font-size:12px;gap:4px}#formats button{padding:0 5px}.toolbar{gap:2px}}
@@ -263,7 +260,7 @@ input[type=range]{padding:0;height:21px;accent-color:#9773fc}
 <div class="toolbar"><div id="formats" role="group" aria-label="Formato da imagem"><button data-format="0"><i data-icon="rectangle-horizontal"></i>Original</button><button data-format="1"><i data-icon="square"></i>1:1</button><button data-format="2"><i data-icon="rectangle-vertical"></i>9:16</button></div>
 <span id="dimensions"></span>
 <button class="icon end" aria-label="Prévia" id="preview"><i data-icon="eye"></i><span>Prévia</span></button>
-<button id="clear" aria-label="Limpar tier list" title="Limpar tier list"><i data-icon="eraser"></i><span>Limpar<span> tier list</span></span></button>
+<button class="icon" id="clear" aria-label="Limpar tier list" title="Limpar tier list"><i data-icon="eraser"></i><span>Limpar<span> tier list</span></span></button>
 <div class="more"><button class="icon" id="more" aria-label="Mais opções" aria-expanded="false"><i data-icon="ellipsis"></i></button>
 <div id="menu" hidden>
 <button id="new"><i data-icon="list-restart"></i>Nova tier list</button>
