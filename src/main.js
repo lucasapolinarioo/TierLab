@@ -1,7 +1,9 @@
-import { dialog } from "./dom.js";
+import { dialog, notice } from "./dom.js";
 import "./components/toolbar.js";
 import "./components/export.js";
-import { suggestions } from "./components/search.js";
+import "./components/search.js";
+import { migrateCovers } from "./data/library.js";
+import { state } from "./state.js";
 import { render } from "./components/board.js";
 import { setTarget } from "./components/placement.js";
 import { atlas } from "./services/images.js";
@@ -23,6 +25,15 @@ async function init() {
     document.fonts.load("700 30px Barlow"),
   ]);
   render();
-  suggestions();
+  try {
+    if (await migrateCovers(state)) {
+      save();
+      render();
+    }
+  } catch {
+    notice(
+      "Não foi possível recuperar as capas antigas. Recarregue a página para tentar novamente.",
+    );
+  }
 }
 init();
