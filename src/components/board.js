@@ -98,18 +98,22 @@ function render() {
   $("#undo").disabled = !undo.length;
   $("#redo").disabled = !redo.length;
   const count = state.rows.reduce((n, row) => n + row.items.length, 0);
-  const head = portrait ? 104 : 108,
-    margin = portrait ? 14 : 18,
+  // Leave room for the Instagram Stories profile and reply controls.
+  const top = portrait ? 270 : 0,
+    bottom = portrait ? 340 : 26,
+    margin = portrait ? 66 : 18,
+    head = portrait ? 92 : 108,
+    headerY = top + head / 2,
     n = state.rows.length,
     gap = Math.min(portrait ? 5 : 6, 100 / n),
-    space = H - head - (portrait ? 18 : 26) - (n - 1) * gap;
-  const lw = portrait ? 164 : 228,
+    space = H - top - head - bottom - (n - 1) * gap;
+  const lw = portrait ? 144 : 228,
     tx = margin + lw,
     tw = W - margin - tx;
   box(0, 0, W, H, 0, "#0c0c16");
   const scale = portrait ? 0.7 : 1;
   ctx.save();
-  ctx.translate(margin + 4, head / 2);
+  ctx.translate(margin + (portrait ? 6 : 4), headerY);
   ctx.scale(scale, scale);
   ctx.transform(1, 0, -0.28, 1, 0, 0);
   palette.forEach((color, i) => box(i * 28, -26, 20, 52, 0, color));
@@ -118,7 +122,7 @@ function render() {
   const counter = text(
     prefix,
     W - margin - 8,
-    head / 2 + 5,
+    headerY + 5,
     portrait ? 25 : 34,
     "#d7d8e4",
     W * (portrait ? 0.24 : 0.25),
@@ -126,7 +130,7 @@ function render() {
     700,
     "right",
   );
-  const start = portrait ? 153 : 214,
+  const start = portrait ? margin + 139 : 214,
     available = W - margin - counter - start - 116;
   const yearSpace = state.year
     ? Math.min(available * 0.34, state.year.length * (portrait ? 23 : 32) + 18)
@@ -134,15 +138,15 @@ function render() {
   const font = portrait ? 53 : 71;
   let end =
     start +
-    text(defaultTitle(state), start, head / 2 + 4, font, "#fff", available - yearSpace, true, 700);
+    text(defaultTitle(state), start, headerY + 4, font, "#fff", available - yearSpace, true, 700);
   if (state.year) {
     end += portrait ? 18 : 32;
-    end += text(state.year, end, head / 2 + 4, font, palette[0], yearSpace);
+    end += text(state.year, end, headerY + 4, font, palette[0], yearSpace);
   }
-  overlay(margin, 10, end - margin, head - 20, t("Editar título"), settings);
-  overlay(end + 16, head / 2 - 26, 52, 52, t("Personalizar lista"), settings, "edit", "pencil");
+  overlay(margin, top + 10, end - margin, head - 20, t("Editar título"), settings);
+  overlay(end + 16, headerY - 26, 52, 52, t("Personalizar lista"), settings, "edit", "pencil");
   const grid = planGrid(state.rows, tw, space);
-  let nextY = head;
+  let nextY = top + head;
   state.rows.forEach((row, i) => {
     const { height: rh, h, w, pad, spacing, cols, lines } = grid[i];
     const y = nextY,
