@@ -1,4 +1,4 @@
-import { pack, tierHeights } from "./layout.js";
+import { planGrid } from "./layout.js";
 import { t, defaultTitle, tierName, detailText } from "../i18n.js";
 import { $, all, canvas, ctx, layer, icon } from "../dom.js";
 import { state, undo, redo } from "../state.js";
@@ -141,11 +141,11 @@ function render() {
   }
   overlay(margin, 10, end - margin, head - 20, t("Editar título"), settings);
   overlay(end + 16, head / 2 - 26, 52, 52, t("Personalizar lista"), settings, "edit", "pencil");
-  const heights = tierHeights(state.rows, tw, space, state.hero);
+  const grid = planGrid(state.rows, tw, space);
   let nextY = head;
   state.rows.forEach((row, i) => {
-    const rh = heights[i],
-      y = nextY,
+    const { height: rh, h, w, pad, spacing, cols, lines } = grid[i];
+    const y = nextY,
       cy = y + rh / 2,
       hero = i === 0 && state.hero;
     nextY += rh + gap;
@@ -232,9 +232,6 @@ function render() {
     const zone = overlay(tx, y, tw, rh, null, null, "drop" + (target === i ? " active" : ""));
     zones.push({ zone, y, rh });
     const total = row.items.length;
-    const pad = Math.min(total > 4 ? 9 : 13, rh * 0.055, (space / n) * 0.05);
-    const height = rh - 2 * pad;
-    const { h, w, lines, cols, spacing } = pack(total, tw - 2 * pad, Math.min(height, tw * 0.45));
     const x = tx + pad,
       top = cy - (lines * h + (lines - 1) * spacing) / 2;
     row.items.forEach((item, j) => {
