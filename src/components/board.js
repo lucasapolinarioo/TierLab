@@ -1,3 +1,4 @@
+import { pack, tierHeights } from "./layout.js";
 import { t, defaultTitle, tierName, detailText } from "../i18n.js";
 import { $, all, canvas, ctx, layer, icon } from "../dom.js";
 import { state, undo, redo } from "../state.js";
@@ -37,6 +38,41 @@ function text(
   ctx.restore();
   return Math.min(max, width);
 }
+function featuredTitle(item, x, y, size, width, height, color) {
+  const words = item.name.trim().split(/\s+/);
+  ctx.save();
+  ctx.font = "italic 800 " + size + "px Barlow, sans-serif";
+  const measure = (str) => ctx.measureText(str.toUpperCase()).width;
+  let lines = [item.name];
+  // Balance a long title across two lines instead of squeezing it into one.
+  if (words.length > 1 && measure(item.name) > width * 1.12) {
+    let shortest = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      const candidate = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
+      const longest = Math.max(...candidate.map(measure));
+      if (longest < shortest) {
+        shortest = longest;
+        lines = candidate;
+      }
+    }
+  }
+  const font = Math.min(size, height / (lines.length + (item.detail ? 0.56 : 0)));
+  const top = y - ((lines.length - 1) * font * 0.93 + (item.detail ? font * 0.62 : 0)) / 2;
+  ctx.shadowColor = "#0b0617cc";
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
+  lines.forEach((line, i) => text(line, x, top + i * font * 0.93, font, "#fff", width, true, 800));
+  if (item.detail)
+    text(
+      detailText(item),
+      x + 2,
+      top + font * ((lines.length - 1) * 0.93 + 0.78),
+      font * 0.4,
+      color,
+      width,
+    );
+  ctx.restore();
+}
 function overlay(x, y, w, h, label, fn, cls = "", symbol) {
   const el = document.createElement(fn ? "button" : "div");
   el.className = cls;
@@ -66,7 +102,7 @@ function render() {
     margin = portrait ? 14 : 18,
     n = state.rows.length,
     gap = Math.min(9, 100 / n),
-    rh = (H - head - (portrait ? 18 : 26) - (n - 1) * gap) / n;
+    space = H - head - (portrait ? 18 : 26) - (n - 1) * gap;
   const lw = portrait ? 164 : 228,
     tx = margin + lw,
     tw = W - margin - tx;
@@ -98,26 +134,21 @@ function render() {
   const font = portrait ? 53 : 71;
   let end =
     start +
-    text(
-      defaultTitle(state),
-      start,
-      head / 2 + 4,
-      font,
-      "#fff",
-      available - yearSpace,
-      true,
-      700,
-    );
+    text(defaultTitle(state), start, head / 2 + 4, font, "#fff", available - yearSpace, true, 700);
   if (state.year) {
     end += portrait ? 18 : 32;
     end += text(state.year, end, head / 2 + 4, font, palette[0], yearSpace);
   }
   overlay(margin, 10, end - margin, head - 20, t("Editar título"), settings);
   overlay(end + 16, head / 2 - 26, 52, 52, t("Personalizar lista"), settings, "edit", "pencil");
+  const heights = tierHeights(state.rows, tw, space, state.hero);
+  let nextY = head;
   state.rows.forEach((row, i) => {
-    const y = head + i * (rh + gap),
+    const rh = heights[i],
+      y = nextY,
       cy = y + rh / 2,
       hero = i === 0 && state.hero;
+    nextY += rh + gap;
     box(tx - 7, y, tw + 7, rh, 8, hero ? "#1d152b" : "#1a1b2b");
     if (hero) {
       const bw = tw * 0.715,
@@ -160,9 +191,9 @@ function render() {
         bw - (split - dx),
         rh,
       );
-      const shade = ctx.createLinearGradient(dx, 0, dx + bw * 0.4, 0);
+      const shade = ctx.createLinearGradient(dx, 0, dx + bw * (portrait ? 0.76 : 0.61), 0);
       shade.addColorStop(0, "#1d152b");
-      shade.addColorStop(0.43, "#1d152ba5");
+      shade.addColorStop(0.52, "#1d152b90");
       shade.addColorStop(1, "#1d152b00");
       box(dx, y, bw, rh, 0, shade);
       ctx.restore();
@@ -195,39 +226,16 @@ function render() {
         700,
         "center",
       );
-    overlay(
-      margin,
-      y,
-      lw,
-      rh,
-      t("Editar nível") + " " + row.score + " · " + tierName(row),
-      () => editTier(i),
+    overlay(margin, y, lw, rh, t("Editar nível") + " " + row.score + " · " + tierName(row), () =>
+      editTier(i),
     );
     const zone = overlay(tx, y, tw, rh, null, null, "drop" + (target === i ? " active" : ""));
     zones.push({ zone, y, rh });
-    const pad = Math.min(16, rh * 0.08),
-      area = tw - 2 * pad,
-      height = rh - 2 * pad;
     const total = row.items.length;
-    let best = 0,
-      cols = 1,
-      lines = 1,
-      spacing = 6;
-    for (let l = 1; l <= Math.max(1, total); l++) {
-      const c = Math.max(1, Math.ceil(total / l)),
-        s = Math.min(6, (height / l) * 0.04, (area / c) * 0.04);
-      const h = Math.min((height - s * (l - 1)) / l, ((area - s * (c - 1)) / c) * 1.48);
-      if (h > best) {
-        best = h;
-        cols = c;
-        lines = l;
-        spacing = s;
-      }
-      if (height / l < best) break;
-    }
-    const h = Math.min(best, tw * 0.45),
-      w = h / 1.475,
-      x = tx + pad,
+    const pad = Math.min(total > 4 ? 9 : 13, rh * 0.055, (space / n) * 0.05);
+    const height = rh - 2 * pad;
+    const { h, w, lines, cols, spacing } = pack(total, tw - 2 * pad, Math.min(height, tw * 0.45));
+    const x = tx + pad,
       top = cy - (lines * h + (lines - 1) * spacing) / 2;
     row.items.forEach((item, j) => {
       const left = x + (j % cols) * (w + spacing),
@@ -242,12 +250,10 @@ function render() {
     const plusY = top + (lines - 1) * (h + spacing);
     if (hero && total === 1) {
       const item = row.items[0],
-        sx = x + w + 42,
-        sz = Math.min(h * 0.4, portrait ? 50 : 76);
-      const max = tw * (portrait ? 0.57 : 0.615) - w - 52;
-      text(item.name, sx, cy - (item.detail ? sz * 0.4 : 0), sz, "#fff", max);
-      if (item.detail)
-        text(detailText(item), sx + 2, cy + sz * 0.59, sz * 0.43, row.color, max);
+        sx = x + w + (portrait ? 25 : 40);
+      const max = Math.min(tw * (portrait ? 0.6 : 0.64), W - margin - sx - w - pad - 8);
+      const sz = Math.min(h * (item.detail ? 0.42 : 0.5), portrait ? 90 : W === H ? 118 : 80);
+      featuredTitle(item, sx, cy, sz, max, h, row.color);
       overlay(sx, top, max, h, t("Editar destaque"), () => editItem(i, 0));
       plusX = W - margin - pad - w;
     }

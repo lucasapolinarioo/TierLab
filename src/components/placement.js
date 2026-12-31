@@ -1,3 +1,4 @@
+import { dragPreview } from "./drag-preview.js";
 import { t, tierName } from "../i18n.js";
 import { $, board, query, notice, body, icon } from "../dom.js";
 import { state, change } from "../state.js";
@@ -51,36 +52,105 @@ function selectItem(item) {
     body.append(btn);
   });
 }
+let tooltip;
+function hideTooltip() {
+  tooltip?.remove();
+  tooltip = null;
+}
+function showTooltip(el, item) {
+  const r = el.getBoundingClientRect();
+  if (
+    r.width >= 78 ||
+    document.body.classList.contains("dragging") ||
+    !matchMedia("(hover:hover)").matches
+  )
+    return;
+  hideTooltip();
+  tooltip = document.createElement("div");
+  tooltip.className = "cover-preview";
+  tooltip.append(tile(item), document.createTextNode(item.name));
+  document.body.append(tooltip);
+  const width = tooltip.offsetWidth,
+    height = tooltip.offsetHeight;
+  tooltip.style.left =
+    Math.max(6, r.right + width + 16 < innerWidth ? r.right + 10 : r.left - width - 10) + "px";
+  tooltip.style.top =
+    Math.max(6, Math.min(innerHeight - height - 6, r.top + (r.height - height) / 2)) + "px";
+}
+window.addEventListener("scroll", hideTooltip, true);
+window.addEventListener("resize", hideTooltip);
+document.addEventListener("tierlab:change", hideTooltip);
+
 function draggable(el, item, source) {
+  if (source) {
+    el.onmouseenter = () => showTooltip(el, item);
+    el.onmouseleave = hideTooltip;
+    el.onfocus = () => {
+      if (el.matches(":focus-visible")) showTooltip(el, item);
+    };
+    el.onblur = hideTooltip;
+  }
   el.onpointerdown = (e) => {
-    if (e.button !== 0 || e.pointerType === "touch") return;
+    if (e.button !== 0 || !e.isPrimary) return;
+    hideTooltip();
     const x = e.clientX,
       y = e.clientY;
     let ghost,
-      over = -1;
-    const move = (ev) => {
-      if (!ghost) {
-        if (Math.hypot(ev.clientX - x, ev.clientY - y) < 6) return;
-
-        ghost = tile(item);
-        ghost.className = "ghost";
-        document.body.append(ghost);
-        document.body.classList.add("dragging");
-      }
-      ghost.style.left = ev.clientX + "px";
-      ghost.style.top = ev.clientY + "px";
+      over = -1,
+      scrollFrame = 0,
+      px = x,
+      py = y;
+    function hitTest() {
+      const left = board.getBoundingClientRect().left;
       over = zones.findIndex(({ zone }) => {
         const r = zone.getBoundingClientRect();
-        return (
-          ev.clientX >= board.getBoundingClientRect().left &&
-          ev.clientX <= r.right &&
-          ev.clientY >= r.top &&
-          ev.clientY <= r.bottom
-        );
+        return px >= left && px <= r.right && py >= r.top && py <= r.bottom;
       });
       zones.forEach(({ zone }, i) => zone.classList.toggle("active", over === i));
-    };
+    }
+    function autoScroll() {
+      scrollFrame = 0;
+      const speed = py < 50 ? -14 : py > innerHeight - 50 ? 14 : 0;
+      if (!speed) return;
+      const before = scrollY;
+      window.scrollBy(0, speed);
+      if (before !== scrollY) {
+        hitTest();
+        scrollFrame = requestAnimationFrame(autoScroll);
+      }
+    }
+    function start() {
+      ghost = dragPreview(item, el, e);
+      document.body.classList.add("dragging");
+      ghost.move(px, py);
+      hitTest();
+    }
+    const touch = e.pointerType === "touch";
+    const hold = touch ? setTimeout(start, 260) : null;
+    function move(ev) {
+      if (ev.pointerId !== e.pointerId) return;
+      px = ev.clientX;
+      py = ev.clientY;
+      if (!ghost) {
+        if (Math.hypot(px - x, py - y) < 6) return;
+        if (touch) {
+          clearTimeout(hold);
+          return;
+        }
+        start();
+      }
+      ghost.move(px, py);
+      hitTest();
+      if (!scrollFrame) scrollFrame = requestAnimationFrame(autoScroll);
+    }
+    function preventPan(ev) {
+      if (ghost && ev.cancelable) ev.preventDefault();
+    }
     function finish(ev) {
+      if (ev.pointerId != null && ev.pointerId !== e.pointerId) return;
+      clearTimeout(hold);
+      cancelAnimationFrame(scrollFrame);
+      window.removeEventListener("touchmove", preventPan);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", finish);
       window.removeEventListener("pointercancel", finish);
@@ -108,6 +178,7 @@ function draggable(el, item, source) {
         state.rows[over].items.splice(index, 0, item);
       });
     }
+    if (touch) window.addEventListener("touchmove", preventPan, { passive: false });
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", finish);
     window.addEventListener("pointercancel", finish);
