@@ -1,3 +1,4 @@
+import { setupLanguage } from "./i18n.js";
 import { dialog, notice } from "./dom.js";
 import "./components/toolbar.js";
 import "./components/export.js";
@@ -17,6 +18,11 @@ document.addEventListener("tierlab:change", () => {
 });
 document.addEventListener("tierlab:image", render);
 async function init() {
+  setupLanguage(() => {
+    setTarget(null);
+    render();
+    document.querySelector("#query").dispatchEvent(new Event("input"));
+  });
   await restoreList();
   await Promise.all([
     atlas.decode(),

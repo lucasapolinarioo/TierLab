@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 const $ = (s) => document.querySelector(s),
   all = (s) => [...document.querySelectorAll(s)];
 const icon = (name) =>
@@ -13,12 +14,12 @@ const dialog = $("#dialog"),
 let timer;
 function notice(text) {
   clearTimeout(timer);
-  $("#toast").textContent = text;
+  $("#toast").textContent = t(text);
   $("#toast").hidden = false;
   timer = setTimeout(() => ($("#toast").hidden = true), 2700);
 }
 function saved(text) {
-  $("#saved span").textContent = text;
+  $("#saved span").textContent = t(text);
   if (text === "Falha ao salvar")
     notice("Não foi possível salvar a lista. Exporte o PNG antes de sair.");
 }
