@@ -1,5 +1,3 @@
-import { library } from "../data/library.js";
-
 const atlas = new Image();
 atlas.src = "./assets/example.png";
 let redraw = false;
@@ -9,7 +7,8 @@ function getSource(item, refreshBoard = true) {
     const [r, j] = item.slot;
     return [atlas, 263 + 135.16 * j, 125 + 231 * r, 128, 188];
   }
-  const url = item.src || library[item.id].image;
+  const url = item.src;
+  if (!url) return [atlas, 0, 0, 0, 0];
   if (!photos.has(url)) {
     const im = new Image();
     photos.set(url, im);
