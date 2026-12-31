@@ -164,3 +164,80 @@ main.wrap {
     opacity: 1;
   }
 }
+
+/* Keep all three editor controls on the same axis when the canvas is tall. */
+main.wrap:has([data-format="1"][aria-pressed="true"]) {
+  --editor-width: clamp(500px, 78dvh, 930px);
+}
+main.wrap:has([data-format="2"][aria-pressed="true"]) {
+  --editor-width: clamp(360px, 44dvh, 540px);
+}
+@media (min-width: 851px) {
+  main.wrap {
+    --tools-height: 41px;
+    --tools-gap: 16px;
+    justify-content: center;
+    grid-template-columns: minmax(0, var(--editor-width, 1fr)) clamp(280px, 24.2vw, 370px);
+  }
+  .toolbar {
+    height: var(--tools-height);
+    margin-bottom: var(--tools-gap);
+  }
+  main.wrap aside {
+    margin-top: calc(var(--tools-height) + var(--tools-gap));
+  }
+}
+.editor {
+  container-type: inline-size;
+  max-width: var(--editor-width, 100%);
+  margin-inline: auto;
+  width: 100%;
+}
+@media (max-width: 850px) {
+  main.wrap aside {
+    max-width: var(--editor-width, 100%);
+    margin-inline: auto;
+  }
+  main.wrap:has([data-format="2"][aria-pressed="true"]) .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@container (max-width: 730px) {
+  .toolbar #dimensions {
+    display: none;
+  }
+}
+@container (max-width: 625px) {
+  .toolbar #clear span span {
+    display: none;
+  }
+  .toolbar #formats button {
+    padding-inline: 8px;
+  }
+}
+@container (max-width: 525px) {
+  .toolbar #preview span {
+    display: none;
+  }
+  .toolbar #preview {
+    padding: 0 5px;
+  }
+  .editor .toolbar {
+    gap: 3px;
+  }
+  .toolbar #formats button {
+    padding-inline: 5px;
+    gap: 5px;
+    font-size: 11px;
+  }
+  .toolbar #clear {
+    padding-inline: 5px;
+    gap: 5px;
+    font-size: 12px;
+  }
+}
+@container (max-width: 365px) {
+  .toolbar #clear > span {
+    display: none;
+  }
+}
