@@ -1,0 +1,263 @@
+aside {
+  position: sticky;
+  top: 16px;
+  min-width: 0;
+}
+.panel,
+dialog {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.panel {
+  padding: clamp(16px, 1.45vw, 24px);
+}
+h2,
+h3,
+p {
+  margin: 0;
+}
+h2 {
+  font-size: 18px;
+  letter-spacing: -0.5px;
+  gap: 10px;
+  font-weight: 680;
+}
+h2 .ico {
+  color: var(--accent);
+  width: 21px;
+  height: 21px;
+}
+.field,
+input,
+select {
+  border: 1px solid #363641;
+  background: #0f0f16;
+  padding: 0 12px;
+  border-radius: 9px;
+  height: 43px;
+  width: 100%;
+  min-width: 0;
+  outline: 0;
+  font-size: 13px;
+}
+.field {
+  margin-top: 20px;
+  gap: 9px;
+  color: #9494a7;
+}
+.field:focus-within,
+input:focus,
+select:focus {
+  border-color: var(--accent);
+}
+.field input {
+  border: none;
+  padding: 0;
+  height: 100%;
+  background: none;
+  outline: 0;
+  color: white;
+}
+::placeholder {
+  color: #9191a4;
+}
+kbd {
+  font: 12px Inter;
+  border: 1px solid #343446;
+  background: #1d1d28;
+  line-height: 20px;
+  border-radius: 5px;
+  text-align: center;
+  min-width: 20px;
+}
+#cancelSearch {
+  width: 20px;
+}
+.tabs {
+  margin-top: 13px;
+  gap: 6px;
+  justify-content: space-between;
+}
+.tabs button {
+  height: 30px;
+  border-radius: 16px;
+  background: #24242e;
+  padding: 0 6px;
+  flex: auto;
+  color: #c0c0cf;
+  font-size: 12px;
+}
+.section {
+  justify-content: space-between;
+  margin: 21px 0 13px;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+h3 {
+  font-size: 14px;
+  font-weight: 620;
+  letter-spacing: -0.2px;
+}
+.section .icon {
+  height: 25px;
+  width: 27px;
+}
+.section svg {
+  width: 16px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  max-height: min(58vh, 570px);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #434355 transparent;
+}
+.card {
+  position: relative;
+  border: 0;
+  border-radius: 7px;
+  padding: 0;
+  display: block;
+  aspect-ratio: 2/3;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+  background: #22222b;
+  cursor: grab;
+  touch-action: manipulation;
+}
+.card img,
+.card canvas,
+.ghost {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+.card:focus-visible {
+  outline-offset: -2px;
+}
+.card:after {
+  content: "+";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  display: grid;
+  place-items: center;
+  color: white;
+  font-size: 30px;
+  background: #1d0e4980;
+  box-shadow: inset 0 0 0 2px var(--accent);
+  border-radius: inherit;
+  transition: opacity 0.15s;
+}
+.card:hover:after,
+.card:focus-visible:after {
+  opacity: 1;
+}
+.ghost {
+  position: fixed;
+  z-index: 10;
+  width: 78px;
+  height: 117px;
+  transform: translate(-50%, -50%) rotate(4deg);
+  border: 2px solid #bd9cff;
+  border-radius: 6px;
+  box-shadow: 0 12px 20px #0008;
+}
+.dragging {
+  user-select: none;
+  cursor: grabbing;
+}
+.tip {
+  gap: 9px;
+  margin: 18px 0 0;
+  font-size: 12px;
+  color: #a3a3b6;
+  line-height: 1.6;
+  align-items: flex-start;
+}
+.tip svg {
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+}
+#status:not(:empty) {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  padding: 16px 0;
+  line-height: 1.5;
+}
+#target {
+  background: #2a243e;
+  border-radius: 7px;
+  color: #d6c9ff;
+  margin-top: 16px;
+  padding: 0 8px 0 12px;
+  justify-content: space-between;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.imports {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 13px;
+  flex-wrap: wrap;
+}
+.imports button {
+  height: 34px;
+  flex: 1;
+  padding: 0 6px;
+  font-size: 12px;
+  gap: 6px;
+  white-space: nowrap;
+}
+.imports svg {
+  width: 15px;
+}
+.imports a {
+  font-size: 12px;
+  color: #c3adff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.imports a:hover {
+  text-decoration: underline;
+}
+.pasteTip {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 9px;
+  text-align: center;
+}
+.section {
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.card {
+  aspect-ratio: 1/1.475;
+}
+.card[data-source]::before {
+  content: attr(data-source);
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  font: 600 10px Inter;
+  color: #fff;
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: #171123db;
+}
+.imports:has(#eneba:not([hidden])) button {
+  flex-basis: 100%;
+}
+.imports:has(#eneba:not([hidden])) {
+  justify-content: space-evenly;
+}

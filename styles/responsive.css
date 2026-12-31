@@ -1,0 +1,208 @@
+@media (min-width: 1700px) {
+  .grid {
+    max-height: 565px;
+  }
+}
+@media (max-width: 1100px) {
+  main.wrap {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 17px;
+  }
+  .wrap {
+    width: 96%;
+  }
+  .grid {
+    gap: 7px;
+  }
+  .panel {
+    padding: 14px;
+  }
+  #dimensions {
+    display: none;
+  }
+  .field {
+    padding: 0 9px;
+    gap: 5px;
+  }
+  .field input {
+    font-size: 12px;
+  }
+}
+@media (max-width: 850px) {
+  main.wrap {
+    display: block;
+    padding-top: 18px;
+  }
+  .wrap {
+    width: 94%;
+  }
+  header > div {
+    height: 64px;
+  }
+  aside {
+    position: static;
+    margin-top: 20px;
+  }
+  .grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .panel {
+    padding: 18px;
+  }
+  .tabs {
+    justify-content: start;
+  }
+  .tabs button {
+    flex: none;
+    padding: 0 13px;
+  }
+  .field input {
+    font-size: 16px;
+  }
+  #dimensions {
+    display: inline;
+  }
+  .saved,
+  #saved {
+    display: none;
+  }
+  .toolbar {
+    margin-bottom: 12px;
+  }
+  #addTier {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 620px) {
+  .brand {
+    font-size: 20px;
+    gap: 6px;
+  }
+  .brand svg {
+    width: 26px;
+  }
+  .actions {
+    gap: 0;
+  }
+  .actions .sep,
+  .actions button span,
+  #dimensions,
+  #preview span,
+  kbd {
+    display: none;
+  }
+  #settings,
+  #download {
+    height: 35px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  #settings {
+    border: none;
+    background: none;
+    padding: 0 6px;
+  }
+  .actions .icon {
+    width: 29px;
+  }
+  #download {
+    margin-left: 4px;
+    gap: 5px;
+  }
+  .toolbar {
+    gap: 4px;
+  }
+  #formats button {
+    height: 28px;
+    padding: 0 7px;
+    font-size: 11px;
+    gap: 5px;
+  }
+  #preview {
+    padding: 0 5px;
+  }
+  #formats {
+    padding: 3px;
+  }
+  .board {
+    border-radius: 7px;
+  }
+  #overlay .ico {
+    width: 13px;
+  }
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .tip {
+    margin-top: 12px;
+  }
+  .tabs {
+    gap: 5px;
+  }
+  .tabs button {
+    padding: 0 10px;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .field {
+    margin-top: 15px;
+  }
+  #addTier {
+    height: 36px;
+  }
+  #overlay .edit {
+    min-width: 18px;
+    min-height: 18px;
+  }
+  dialog {
+    padding: 16px;
+  }
+  .foot button {
+    padding: 0 10px;
+  }
+  .section {
+    margin-top: 15px;
+    padding-top: 12px;
+  }
+  #body .palette {
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+@media (max-width: 1210px) {
+  #clear span span {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  #preview span {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  #clear {
+    padding: 0 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  #formats button {
+    padding: 0 5px;
+  }
+  .toolbar {
+    gap: 2px;
+  }
+}
+@media (max-width: 379px) {
+  #clear > span {
+    display: none;
+  }
+  #formats button {
+    padding: 0 4px;
+  }
+}

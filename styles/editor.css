@@ -1,0 +1,166 @@
+main.wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(306px, 24.2vw, 370px);
+  gap: clamp(20px, 2.1vw, 36px);
+  padding: 28px 0 35px;
+  align-items: start;
+}
+.editor {
+  min-width: 0;
+}
+.toolbar {
+  gap: 8px;
+  margin-bottom: 18px;
+}
+#formats {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: #17171f;
+  border: 1px solid #2a2a34;
+  border-radius: 10px;
+}
+#formats button,
+.tabs button {
+  height: 31px;
+  background: none;
+  font-size: 12px;
+  color: #a8a8ba;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  padding: 0 12px;
+  gap: 7px;
+}
+#formats .ico {
+  width: 16px;
+  height: 16px;
+}
+#formats button:hover,
+.tabs button:hover {
+  color: white;
+  background: #282831;
+}
+#formats button[aria-pressed="true"],
+.tabs button[aria-pressed="true"] {
+  background: #30244e;
+  border-color: #4d3878;
+  color: #c2a8ff;
+  font-weight: 600;
+}
+#dimensions {
+  color: #9292a6;
+  font-size: 12px;
+  margin-left: 8px;
+}
+#preview,
+#clear {
+  width: auto;
+  padding: 0 9px;
+  gap: 7px;
+}
+.more {
+  position: relative;
+}
+#menu {
+  position: absolute;
+  right: 0;
+  top: 42px;
+  z-index: 4;
+  padding: 6px;
+  background: #20202b;
+  border: 1px solid #383843;
+  border-radius: 10px;
+  box-shadow: 0 14px 30px #0006;
+}
+#menu button {
+  display: flex;
+  background: transparent;
+  border: none;
+  width: 100%;
+  justify-content: start;
+  white-space: nowrap;
+}
+#menu button:hover {
+  background: #303042;
+}
+.board {
+  border-radius: 14px;
+  overflow: hidden;
+  position: relative;
+  background: #0c0c16;
+  border: 1px solid #2f2f3d;
+  margin: auto;
+  width: 100%;
+}
+#canvas {
+  display: block;
+  width: 100%;
+}
+#overlay {
+  position: absolute;
+  inset: 0;
+}
+#overlay button,
+#overlay .drop {
+  position: absolute;
+  padding: 0;
+  border-radius: 4px;
+  background: transparent;
+  border: 0;
+  touch-action: manipulation;
+}
+#overlay button:hover,
+#overlay button:focus-visible {
+  background: #ffffff1c;
+  box-shadow: 0 0 0 1.5px #c2aaff;
+}
+#overlay .add {
+  color: #818196;
+  border: 1.5px dashed #48485b;
+  border-radius: 5px;
+}
+#overlay .add:hover {
+  background: #aa8aff14;
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: none;
+}
+#overlay .edit {
+  color: #8e8ea6;
+}
+#overlay .edit svg {
+  width: 55%;
+  height: 55%;
+}
+#overlay .drop {
+  pointer-events: none;
+  border-radius: 5px;
+}
+#overlay .active {
+  background: #a082ff21;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+#addTier {
+  width: 100%;
+  margin-top: 15px;
+  background: none;
+  border: 1px dashed #393944;
+  color: #acacbd;
+  height: 42px;
+}
+#addTier:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+#overlay .heroAdd {
+  opacity: 0;
+}
+#overlay .heroAdd:hover,
+#overlay .heroAdd:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  #overlay .heroAdd {
+    opacity: 1;
+  }
+}
