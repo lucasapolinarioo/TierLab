@@ -26,8 +26,55 @@ function getSource(item, refreshBoard = true) {
   const im = photos.get(url);
   return [im, 0, 0, im.naturalWidth, im.naturalHeight];
 }
+// Some covers include dark bars in the bitmap itself. Only trim matching
+// edges with an abrupt transition, so dark artwork and fades stay intact.
+const crops = new WeakMap();
+function artwork(source) {
+  const [im, x, y, w, h] = source;
+  if (!im.naturalWidth || w < 24 || h < 24) return source;
+  const key = x + "," + y;
+  if (!crops.has(im)) crops.set(im, new Map());
+  const cache = crops.get(im);
+  if (cache.has(key)) return cache.get(key);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(im, x, y, w, h, 0, 0, w, h);
+  const { data } = ctx.getImageData(0, 0, w, h);
+  function border(start, step, depth, stride, length) {
+    const skip = Math.floor(length * 0.08);
+    let previous = 0,
+      before = 0;
+    for (let i = 0; i <= depth * 0.14; i++) {
+      let sum = 0;
+      for (let j = skip; j < length - skip; j++) {
+        const p = 4 * (start + i * step + j * stride);
+        sum += data[p] + data[p + 1] + data[p + 2];
+      }
+      const mean = sum / (3 * (length - 2 * skip));
+      if (i >= 2 && mean - before > 16) return i + 2;
+      if (mean > 38) break;
+      before = previous;
+      previous = mean;
+    }
+    return 0;
+  }
+  const top = border(0, w, h, 1, w);
+  const bottom = top && border((h - 1) * w, -w, h, 1, w);
+  const left = border(0, 1, w, w, h);
+  const right = left && border(w - 1, -1, w, w, h);
+  const dy = bottom && Math.abs(top - bottom) <= 2 ? Math.max(top, bottom) : 0;
+  const dx = right && Math.abs(left - right) <= 2 ? Math.max(left, right) : 0;
+  const result = [im, x + dx, y + dy, w - 2 * dx, h - 2 * dy];
+  cache.set(key, result);
+  return result;
+}
+
 function paintItem(c, item, x, y, w, h) {
-  const [im, sx, sy, sw, sh] = getSource(item);
+  const source = getSource(item);
+  const [im, sx, sy, sw, sh] = item.fill === false ? source : artwork(source);
   if (!sw || !sh) return;
   const fit = Math.min(w / sw, h / sh),
     cover = Math.max(w / sw, h / sh);
