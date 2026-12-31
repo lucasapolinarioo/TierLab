@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 36 36" role="img" aria-label="TierLab">
+            <path fill="#7544eb" d="m2 24 16-8.5L34 24q1.5 1 0 2L19 34q-1 .5-2 0L2 26q-1.5-1 0-2" />
+            <path
+              fill="#9969ff"
+              stroke="#101016"
+              stroke-width="2"
+              d="m1 17 16-8a2 2 0 0 1 2 0l16 8q1.5 1 0 2l-16 8a2 2 0 0 1-2 0L1 19q-1.5-1 0-2Z"
+            />
+            <path
+              fill="#bc9bff"
+              stroke="#101016"
+              stroke-width="2"
+              d="m1 9 16-8a2 2 0 0 1 2 0l16 8q1.5 1 0 2l-16 8a2 2 0 0 1-2 0L1 11q-1.5-1 0-2Z"
+            /></svg>
